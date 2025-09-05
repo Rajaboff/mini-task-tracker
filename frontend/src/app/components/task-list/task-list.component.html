@@ -1,0 +1,154 @@
+<div class="task-list-container">
+  <!-- Заголовок и кнопка добавления -->
+  <div class="flex justify-content-between align-items-center mb-4">
+    <h1 class="page-title m-0">📝 Мини-Трекер Задач</h1>
+    <p-button
+      label="Добавить задачу"
+      icon="pi pi-plus"
+      (onClick)="showCreateTaskForm()"
+      [disabled]="loading">
+    </p-button>
+  </div>
+
+  <!-- Спиннер загрузки -->
+  <div *ngIf="loading" class="flex justify-content-center my-4">
+    <p-progressSpinner strokeWidth="3" animationDuration="1s"></p-progressSpinner>
+  </div>
+
+  <!-- Таблица задач -->
+  <p-table
+    [value]="tasks"
+    [responsive]="true"
+    [paginator]="true"
+    [rows]="10"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="Показано {first} - {last} из {totalRecords} задач"
+    [rowsPerPageOptions]="[10, 25, 50]"
+    styleClass="task-table"
+    [loading]="loading"
+    loadingIcon="pi pi-spinner">
+
+    <!-- Заголовок таблицы -->
+    <ng-template pTemplate="caption">
+      <div class="flex justify-content-between align-items-center">
+        <span class="text-xl font-semibold">Список задач</span>
+        <span class="text-sm text-500">Всего: {{ tasks.length }}</span>
+      </div>
+    </ng-template>
+
+    <!-- Колонки таблицы -->
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 80px">ID</th>
+        <th>Название</th>
+        <th style="width: 120px">Статус</th>
+        <th style="width: 100px">Выполнено</th>
+        <th style="width: 120px">Дата создания</th>
+        <th style="width: 100px">Действия</th>
+      </tr>
+    </ng-template>
+
+    <!-- Строки таблицы -->
+    <ng-template pTemplate="body" let-task let-rowIndex="rowIndex">
+      <tr [ngClass]="getRowClass(task)">
+        <!-- ID задачи (сокращенный) -->
+        <td>
+          <span class="font-mono text-sm" [title]="task.id">
+            {{ task.id.substring(0, 8) }}...
+          </span>
+        </td>
+
+        <!-- Название задачи -->
+        <td>
+          <span
+            class="task-title"
+            [ngClass]="{ 'task-completed': task.completed }">
+            {{ task.title }}
+          </span>
+        </td>
+
+        <!-- Статус -->
+        <td>
+          <p-tag
+            [value]="getStatusText(task.completed)"
+            [severity]="getStatusSeverity(task.completed)"
+            [ngClass]="'status-badge ' + (task.completed ? 'completed' : 'pending')">
+          </p-tag>
+        </td>
+
+        <!-- Чекбокс выполнения -->
+        <td class="text-center">
+          <p-checkbox
+            [binary]="true"
+            [ngModel]="task.completed"
+            (ngModelChange)="toggleTaskStatus(task)"
+            [disabled]="loading">
+          </p-checkbox>
+        </td>
+
+        <!-- Дата создания -->
+        <td>
+          <span class="text-sm text-500">
+            {{ task.createdAt | date:'dd.MM.yyyy HH:mm' }}
+          </span>
+        </td>
+
+        <!-- Действия -->
+        <td class="text-center">
+          <div class="action-buttons">
+            <p-button
+              icon="pi pi-trash"
+              severity="danger"
+              size="small"
+              [text]="true"
+              [rounded]="true"
+              (onClick)="deleteTask(task)"
+              [disabled]="loading"
+              pTooltip="Удалить задачу"
+              tooltipPosition="top">
+            </p-button>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <!-- Пустое состояние -->
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="6" class="text-center py-4">
+          <div class="flex flex-column align-items-center gap-3">
+            <i class="pi pi-inbox text-4xl text-400"></i>
+            <span class="text-lg">Нет задач</span>
+            <span class="text-500">Создайте свою первую задачу!</span>
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <!-- Модальное окно создания задачи -->
+  <p-dialog
+    [(visible)]="showTaskForm"
+    header="Добавить новую задачу"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [closable]="true"
+    [style]="{ width: '500px' }"
+    (onHide)="onFormClosed()">
+
+    <app-task-form
+      (taskCreated)="onTaskCreated($event)"
+      (formClosed)="onFormClosed()">
+    </app-task-form>
+  </p-dialog>
+
+  <!-- Toast уведомления -->
+  <p-toast position="top-right"></p-toast>
+
+  <!-- Диалог подтверждения -->
+  <p-confirmDialog
+    [style]="{ width: '450px' }"
+    [baseZIndex]="10000">
+  </p-confirmDialog>
+</div>

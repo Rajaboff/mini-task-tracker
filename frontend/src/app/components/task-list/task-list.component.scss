@@ -1,0 +1,110 @@
+.task-list-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.task-table {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+  :host ::ng-deep {
+    .p-datatable-table {
+      background: white;
+    }
+
+    .p-datatable-thead > tr > th {
+      background: #f8f9fa;
+      border-bottom: 2px solid #dee2e6;
+      font-weight: 600;
+      color: #495057;
+      padding: 1rem;
+    }
+
+    .p-datatable-tbody > tr > td {
+      padding: 1rem;
+      border-bottom: 1px solid #dee2e6;
+      vertical-align: middle;
+    }
+
+    .p-datatable-tbody > tr:hover {
+      background: #f8f9fa;
+    }
+
+    .task-completed {
+      background: rgba(40, 167, 69, 0.1);
+
+      .task-title {
+        text-decoration: line-through;
+        color: #6c757d;
+      }
+    }
+
+    .p-paginator {
+      background: #f8f9fa;
+      border-top: 1px solid #dee2e6;
+      padding: 1rem;
+    }
+
+    .p-datatable-loading-overlay {
+      background: rgba(255, 255, 255, 0.8);
+    }
+  }
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.status-badge {
+  font-weight: 500;
+
+  &.completed {
+    background-color: #28a745 !important;
+    color: white;
+  }
+
+  &.pending {
+    background-color: #ffc107 !important;
+    color: #212529;
+  }
+}
+
+.font-mono {
+  font-family: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, 'Courier New', monospace;
+}
+
+// Адаптивность
+@media (max-width: 768px) {
+  .task-list-container {
+    padding: 1rem;
+  }
+
+  .task-table {
+    :host ::ng-deep {
+      .p-datatable-thead > tr > th,
+      .p-datatable-tbody > tr > td {
+        padding: 0.75rem 0.5rem;
+        font-size: 0.875rem;
+      }
+    }
+  }
+
+  .page-title {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .task-table {
+    :host ::ng-deep {
+      .p-datatable-responsive-demo .p-datatable-tbody > tr > td .p-column-title {
+        display: none;
+      }
+    }
+  }
+}

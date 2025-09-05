@@ -1,0 +1,142 @@
+.task-form-container {
+  padding: 1rem;
+}
+
+.task-form {
+  max-width: 100%;
+
+  .field {
+    margin-bottom: 1rem;
+
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .text-red-500 {
+      color: #ef4444;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+
+      &:focus {
+        outline: none;
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+      }
+
+      &.ng-invalid {
+        border-color: #ef4444;
+
+        &:focus {
+          border-color: #ef4444;
+          box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+        }
+      }
+
+      &[disabled] {
+        background-color: #f9fafb;
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+
+      &::placeholder {
+        color: #9ca3af;
+      }
+    }
+
+    .p-error {
+      color: #ef4444;
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+    }
+  }
+
+  // Стили для чекбокса
+  .p-checkbox {
+    .p-checkbox-box {
+      border-radius: 4px;
+      transition: all 0.15s ease-in-out;
+
+      &.p-highlight {
+        background-color: #3b82f6;
+        border-color: #3b82f6;
+      }
+
+      &:not(.p-disabled):hover {
+        border-color: #3b82f6;
+      }
+    }
+  }
+
+  // Стили для кнопок
+  .p-button {
+    border-radius: 6px;
+    font-weight: 500;
+    transition: all 0.15s ease-in-out;
+
+    &.p-button-secondary {
+      background-color: transparent;
+      border-color: transparent;
+      color: #6b7280;
+
+      &:hover {
+        background-color: #f3f4f6;
+        color: #374151;
+      }
+    }
+
+    &[disabled] {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Анимация для сообщений об ошибках
+.p-message {
+  border-radius: 6px;
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Адаптивность
+@media (max-width: 768px) {
+  .task-form-container {
+    padding: 0.5rem;
+  }
+
+  .task-form {
+    .field {
+      margin-bottom: 0.75rem;
+
+      input[type="text"] {
+        padding: 0.625rem;
+        font-size: 1rem; // Больше шрифт на мобильных для удобства
+      }
+    }
+
+    .p-button {
+      padding: 0.625rem 1rem;
+      font-size: 0.875rem;
+    }
+  }
+}

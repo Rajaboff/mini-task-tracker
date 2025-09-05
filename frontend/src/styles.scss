@@ -1,0 +1,75 @@
+/* Глобальные стили для мини-трекера задач */
+
+// PrimeNG стили
+@import "primeng/resources/themes/lara-light-blue/theme.css";
+@import "primeng/resources/primeng.css";
+@import "primeicons/primeicons.css";
+@import "primeflex/primeflex.css";
+
+// Основные стили
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: #f8f9fa;
+}
+
+.app-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.page-title {
+  text-align: center;
+  color: #2c3e50;
+  margin-bottom: 2rem;
+}
+
+// Дополнительные стили для таблицы
+.task-table {
+  .p-datatable-tbody > tr > td {
+    padding: 1rem;
+    vertical-align: middle;
+  }
+
+  .task-title {
+    font-weight: 500;
+  }
+
+  .task-completed {
+    text-decoration: line-through;
+    color: #6c757d;
+  }
+
+  .status-badge {
+    &.completed {
+      background-color: #28a745;
+    }
+
+    &.pending {
+      background-color: #ffc107;
+    }
+  }
+}
+
+// Стили для кнопок
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+// Адаптивность
+@media (max-width: 768px) {
+  .app-container {
+    padding: 1rem;
+  }
+
+  .task-table {
+    font-size: 0.875rem;
+  }
+}

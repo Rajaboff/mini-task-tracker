@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # PostgreSQL база данных
+  postgres:
+    image: postgres:15
+    container_name: task_tracker_db
+    environment:
+      POSTGRES_DB: task_tracker_db
+      POSTGRES_USER: task_user
+      POSTGRES_PASSWORD: task_password
+    ports:
+      - "5433:5432"  # Используем другой порт, чтобы не конфликтовать с локальным PostgreSQL
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - task_tracker_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U task_user -d task_tracker_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Бэкенд API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: task_tracker_backend
+    environment:
+      DATABASE_URL: "postgresql://task_user:task_password@postgres:5432/task_tracker_db"
+      PORT: 3000
+      NODE_ENV: production
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - task_tracker_network
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+  # Фронтенд Angular
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: task_tracker_frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - task_tracker_network
+    volumes:
+      - ./frontend/src:/app/src
+
+volumes:
+  postgres_data:
+
+networks:
+  task_tracker_network:
+    driver: bridge
