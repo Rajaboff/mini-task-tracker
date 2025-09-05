@@ -1,10 +1,12 @@
 /* Глобальные стили для мини-трекера задач */
 
-// PrimeNG стили
+// PrimeNG стили (оптимизированные импорты)
 @import "primeng/resources/themes/lara-light-blue/theme.css";
 @import "primeng/resources/primeng.css";
 @import "primeicons/primeicons.css";
-@import "primeflex/primeflex.css";
+
+// Критичные PrimeFlex стили (только основные utilities)
+@import "primeflex/primeflex.min.css";
 
 // Основные стили
 * {

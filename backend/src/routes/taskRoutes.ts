@@ -6,11 +6,12 @@ import {
   deleteTask,
   getTaskById
 } from '../controllers/taskController';
-import { validateBody, validateParams } from '../middleware/validation';
+import { validateBody, validateParams, validateQuery } from '../middleware/validation';
 import {
   createTaskSchema,
   updateTaskSchema,
-  taskIdSchema
+  taskIdSchema,
+  paginationQuerySchema
 } from '../utils/validation';
 import {
   readLimiter,
@@ -18,16 +19,73 @@ import {
   criticalLimiter
 } from '../middleware/rateLimiter';
 
+/**
+ * @swagger
+ * tags:
+ *   name: Tasks
+ *   description: API для управления задачами
+ */
+
 const router = Router();
 
-// GET /api/tasks - получить все задачи (мягкий лимит для чтения)
+/**
+ * @swagger
+ * /tasks:
+ *   get:
+ *     summary: Получить список задач с пагинацией
+ *     description: Возвращает список задач с поддержкой пагинации, фильтрации и поиска
+ *     tags: [Tasks]
+ *     parameters:
+ *       - $ref: '#/components/parameters/PageParam'
+ *       - $ref: '#/components/parameters/LimitParam'
+ *       - $ref: '#/components/parameters/StatusParam'
+ *       - $ref: '#/components/parameters/SearchParam'
+ *     responses:
+ *       200:
+ *         description: Успешно получен список задач
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/PaginatedTaskResponse'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       429:
+ *         $ref: '#/components/responses/TooManyRequests'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
 router.get(
   '/', 
   readLimiter,
+  validateQuery(paginationQuerySchema),
   getAllTasks
 );
 
-// GET /api/tasks/:id - получить задачу по ID (мягкий лимит для чтения)
+/**
+ * @swagger
+ * /tasks/{id}:
+ *   get:
+ *     summary: Получить задачу по ID
+ *     description: Возвращает конкретную задачу по её уникальному идентификатору
+ *     tags: [Tasks]
+ *     parameters:
+ *       - $ref: '#/components/parameters/TaskIdParam'
+ *     responses:
+ *       200:
+ *         description: Задача успешно найдена
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/TaskResponse'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       429:
+ *         $ref: '#/components/responses/TooManyRequests'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
 router.get(
   '/:id',
   readLimiter,
@@ -35,7 +93,33 @@ router.get(
   getTaskById
 );
 
-// POST /api/tasks - создать новую задачу (строгий лимит для создания)
+/**
+ * @swagger
+ * /tasks:
+ *   post:
+ *     summary: Создать новую задачу
+ *     description: Создает новую задачу с указанным названием и статусом
+ *     tags: [Tasks]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/CreateTaskRequest'
+ *     responses:
+ *       201:
+ *         description: Задача успешно создана
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/TaskResponse'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       429:
+ *         $ref: '#/components/responses/TooManyRequests'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
 router.post(
   '/',
   strictLimiter,
@@ -43,7 +127,37 @@ router.post(
   createTask
 );
 
-// PATCH /api/tasks/:id - обновить задачу (строгий лимит для изменения)
+/**
+ * @swagger
+ * /tasks/{id}:
+ *   patch:
+ *     summary: Обновить задачу
+ *     description: Обновляет существующую задачу по её уникальному идентификатору
+ *     tags: [Tasks]
+ *     parameters:
+ *       - $ref: '#/components/parameters/TaskIdParam'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/UpdateTaskRequest'
+ *     responses:
+ *       200:
+ *         description: Задача успешно обновлена
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/TaskResponse'
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       429:
+ *         $ref: '#/components/responses/TooManyRequests'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
 router.patch(
   '/:id',
   strictLimiter,
@@ -52,7 +166,38 @@ router.patch(
   updateTask
 );
 
-// DELETE /api/tasks/:id - удалить задачу (критический лимит для удаления)
+/**
+ * @swagger
+ * /tasks/{id}:
+ *   delete:
+ *     summary: Удалить задачу
+ *     description: Удаляет существующую задачу по её уникальному идентификатору
+ *     tags: [Tasks]
+ *     parameters:
+ *       - $ref: '#/components/parameters/TaskIdParam'
+ *     responses:
+ *       200:
+ *         description: Задача успешно удалена
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                   example: true
+ *                 message:
+ *                   type: string
+ *                   example: "Задача успешно удалена"
+ *       400:
+ *         $ref: '#/components/responses/BadRequest'
+ *       404:
+ *         $ref: '#/components/responses/NotFound'
+ *       429:
+ *         $ref: '#/components/responses/TooManyRequests'
+ *       500:
+ *         $ref: '#/components/responses/InternalServerError'
+ */
 router.delete(
   '/:id',
   criticalLimiter,

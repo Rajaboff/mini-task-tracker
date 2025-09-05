@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Observable, throwError, BehaviorSubject } from 'rxjs';
 import { catchError, tap, map } from 'rxjs/operators';
-import { Task, CreateTaskRequest, UpdateTaskRequest, ApiResponse } from '../models/task.model';
+import { Task, CreateTaskRequest, UpdateTaskRequest, ApiResponse, PaginatedApiResponse, PaginationQuery, PaginationMeta } from '../models/task.model';
 import { environment } from '../../environments/environment';
 
 @Injectable({
@@ -15,27 +15,64 @@ export class TaskService {
   private tasksSubject = new BehaviorSubject<Task[]>([]);
   public tasks$ = this.tasksSubject.asObservable();
 
+  // Состояние пагинации
+  private paginationMetaSubject = new BehaviorSubject<PaginationMeta | null>(null);
+  public paginationMeta$ = this.paginationMetaSubject.asObservable();
+
   private loadingSubject = new BehaviorSubject<boolean>(false);
   public loading$ = this.loadingSubject.asObservable();
+
+  // Текущие параметры поиска и фильтрации
+  private currentQuerySubject = new BehaviorSubject<PaginationQuery>({
+    page: 1,
+    limit: 10,
+    status: 'all'
+  });
+  public currentQuery$ = this.currentQuerySubject.asObservable();
 
   constructor(private http: HttpClient) {}
 
   /**
-   * Получить все задачи
+   * Получить задачи с пагинацией и фильтрацией
    */
-  getTasks(): Observable<Task[]> {
+  getTasks(query?: PaginationQuery): Observable<{ tasks: Task[], meta: PaginationMeta }> {
     this.loadingSubject.next(true);
 
-    return this.http.get<ApiResponse<Task[]>>(this.API_URL).pipe(
-      map(response => response.data || []),
-      tap(tasks => {
+    // Обновляем текущий запрос
+    const currentQuery = { ...this.currentQuerySubject.value, ...query };
+    this.currentQuerySubject.next(currentQuery);
+
+    // Формируем параметры запроса
+    let params = new HttpParams();
+    if (currentQuery.page) params = params.set('page', currentQuery.page.toString());
+    if (currentQuery.limit) params = params.set('limit', currentQuery.limit.toString());
+    if (currentQuery.status && currentQuery.status !== 'all') params = params.set('status', currentQuery.status);
+    if (currentQuery.search && currentQuery.search.trim()) params = params.set('search', currentQuery.search.trim());
+
+    return this.http.get<PaginatedApiResponse<Task>>(this.API_URL, { params }).pipe(
+      map(response => ({
+        tasks: response.data || [],
+        meta: response.meta
+      })),
+      tap(({ tasks, meta }) => {
         this.tasksSubject.next(tasks);
+        this.paginationMetaSubject.next(meta);
         this.loadingSubject.next(false);
       }),
       catchError(error => {
         this.loadingSubject.next(false);
         return this.handleError(error);
       })
+    );
+  }
+
+  /**
+   * Получить задачу по ID
+   */
+  getTaskById(id: string): Observable<Task> {
+    return this.http.get<ApiResponse<Task>>(`${this.API_URL}/${id}`).pipe(
+      map(response => response.data!),
+      catchError(error => this.handleError(error))
     );
   }
 
@@ -48,8 +85,8 @@ export class TaskService {
     return this.http.post<ApiResponse<Task>>(this.API_URL, taskData).pipe(
       map(response => response.data!),
       tap(newTask => {
-        const currentTasks = this.tasksSubject.value;
-        this.tasksSubject.next([newTask, ...currentTasks]);
+        // Перезагружаем данные для корректной пагинации
+        this.refreshCurrentPage();
         this.loadingSubject.next(false);
       }),
       catchError(error => {
@@ -68,6 +105,7 @@ export class TaskService {
     return this.http.patch<ApiResponse<Task>>(`${this.API_URL}/${id}`, updateData).pipe(
       map(response => response.data!),
       tap(updatedTask => {
+        // Обновляем локальные данные для быстрого отклика
         const currentTasks = this.tasksSubject.value;
         const updatedTasks = currentTasks.map(task =>
           task.id === id ? updatedTask : task
@@ -91,9 +129,8 @@ export class TaskService {
     return this.http.delete<ApiResponse>(`${this.API_URL}/${id}`).pipe(
       map(() => void 0),
       tap(() => {
-        const currentTasks = this.tasksSubject.value;
-        const filteredTasks = currentTasks.filter(task => task.id !== id);
-        this.tasksSubject.next(filteredTasks);
+        // Перезагружаем данные для корректной пагинации
+        this.refreshCurrentPage();
         this.loadingSubject.next(false);
       }),
       catchError(error => {
@@ -115,6 +152,66 @@ export class TaskService {
    */
   getCurrentTasks(): Task[] {
     return this.tasksSubject.value;
+  }
+
+  /**
+   * Получить текущую информацию о пагинации
+   */
+  getCurrentPaginationMeta(): PaginationMeta | null {
+    return this.paginationMetaSubject.value;
+  }
+
+  /**
+   * Получить текущие параметры запроса
+   */
+  getCurrentQuery(): PaginationQuery {
+    return this.currentQuerySubject.value;
+  }
+
+  /**
+   * Обновить параметры поиска и фильтрации
+   */
+  updateQuery(query: Partial<PaginationQuery>): void {
+    const newQuery = { ...this.currentQuerySubject.value, ...query };
+    // При изменении фильтров возвращаемся на первую страницу
+    if ('status' in query || 'search' in query) {
+      newQuery.page = 1;
+    }
+    this.getTasks(newQuery).subscribe();
+  }
+
+  /**
+   * Перейти на определенную страницу
+   */
+  goToPage(page: number): void {
+    this.getTasks({ page }).subscribe();
+  }
+
+  /**
+   * Изменить размер страницы
+   */
+  changePageSize(limit: number): void {
+    this.getTasks({ page: 1, limit }).subscribe();
+  }
+
+  /**
+   * Перезагрузить текущую страницу
+   */
+  refreshCurrentPage(): void {
+    const currentQuery = this.currentQuerySubject.value;
+    this.getTasks(currentQuery).subscribe();
+  }
+
+  /**
+   * Сбросить фильтры и поиск
+   */
+  resetFilters(): void {
+    this.getTasks({
+      page: 1,
+      limit: 10,
+      status: 'all',
+      search: ''
+    }).subscribe();
   }
 
   /**

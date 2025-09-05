@@ -4,6 +4,25 @@
   padding: 2rem;
 }
 
+// Панель фильтров
+.filter-panel {
+  background: #ffffff !important;
+  border: 1px solid #e9ecef;
+
+  label {
+    font-weight: 600;
+    color: #495057;
+  }
+
+  .p-dropdown, .p-inputtext {
+    height: 2.5rem;
+  }
+
+  .p-button {
+    height: 2.5rem;
+  }
+}
+
 .task-table {
   border-radius: 8px;
   overflow: hidden;
@@ -49,6 +68,16 @@
 
     .p-datatable-loading-overlay {
       background: rgba(255, 255, 255, 0.8);
+    }
+  }
+}
+
+// Стили для отключенного пагинатора
+.disabled-paginator {
+  :host ::ng-deep {
+    .p-paginator {
+      opacity: 0.6;
+      pointer-events: none;
     }
   }
 }

@@ -54,7 +54,7 @@ if [ ! -d "node_modules" ]; then
 else
     echo "🔧 Проверка недостающих зависимостей бэкенда..."
     # Список критически важных зависимостей
-    REQUIRED_DEPS=("express-rate-limit" "@prisma/client" "express" "joi" "cors")
+    REQUIRED_DEPS=("express-rate-limit" "@prisma/client" "express" "joi" "cors" "swagger-jsdoc" "swagger-ui-express")
     MISSING_DEPS=()
     
     for dep in "${REQUIRED_DEPS[@]}"; do

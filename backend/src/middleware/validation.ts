@@ -47,3 +47,27 @@ export const validateParams = (schema: Joi.ObjectSchema) => {
     next();
   };
 };
+
+export const validateQuery = (schema: Joi.ObjectSchema) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const { error, value } = schema.validate(req.query, {
+      abortEarly: false,
+      convert: true // Автоматически конвертирует строки в числа
+    });
+
+    if (error) {
+      const errorMessage = error.details
+        .map(detail => detail.message)
+        .join(', ');
+        
+      return res.status(400).json({
+        success: false,
+        error: 'Некорректные параметры запроса',
+        details: errorMessage
+      });
+    }
+
+    req.query = value;
+    next();
+  };
+};

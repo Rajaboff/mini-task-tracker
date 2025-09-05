@@ -3,6 +3,8 @@
 ## 🚀 Особенности
 
 - **CRUD операции**: Создание, чтение, обновление и удаление задач
+- **Пагинация и фильтрация**: Полная поддержка пагинации, поиска по названию и фильтрации по статусу
+- **API Документация**: Swagger/OpenAPI 3.0 с интерактивным интерфейсом
 - **Интерактивная таблица**: PrimeNG DataTable с чекбоксами и кнопками действий
 - **Модальные окна**: Удобное добавление новых задач
 - **Rate Limiting**: Защита от злоупотреблений и DDoS атак
@@ -105,25 +107,53 @@ npm run dev
 
 - **Фронтенд**: [http://localhost:4200](http://localhost:4200)
 - **Бэкенд API**: [http://localhost:3000/api/tasks](http://localhost:3000/api/tasks)
+- **API Документация (Swagger)**: [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
 - **Health Check**: [http://localhost:3000/health](http://localhost:3000/health)
 - **Prisma Studio**: `npm run db:studio` → [http://localhost:5555](http://localhost:5555)
 
 ## 📚 API Документация
 
-### Endpoints
+> 🚀 **Интерактивная документация доступна**: [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
+
+### Основные Endpoints
 
 | Метод | URL | Описание | Body |
 |-------|-----|----------|------|
-| `GET` | `/api/tasks` | Получить все задачи | - |
+| `GET` | `/api/tasks` | Получить задачи с пагинацией | - |
+| `GET` | `/api/tasks/:id` | Получить задачу по ID | - |
 | `POST` | `/api/tasks` | Создать задачу | `{title: string, completed?: boolean}` |
 | `PATCH` | `/api/tasks/:id` | Обновить задачу | `{title?: string, completed?: boolean}` |
 | `DELETE` | `/api/tasks/:id` | Удалить задачу | - |
 
+### Параметры пагинации для GET /api/tasks
+
+| Параметр | Тип | Описание | По умолчанию |
+|----------|-----|----------|--------------|
+| `page` | number | Номер страницы (≥1) | 1 |
+| `limit` | number | Элементов на странице (1-100) | 10 |
+| `status` | string | Фильтр: `all`, `completed`, `pending` | `all` |
+| `search` | string | Поиск по названию задачи | - |
+
 ### Примеры запросов
 
 ```bash
-# Получить все задачи
+# Получить все задачи (первая страница, 10 элементов)
 curl http://localhost:3000/api/tasks
+
+# Получить вторую страницу с 5 элементами
+curl "http://localhost:3000/api/tasks?page=2&limit=5"
+
+# Получить только выполненные задачи
+curl "http://localhost:3000/api/tasks?status=completed"
+
+# Поиск задач по названию
+curl "http://localhost:3000/api/tasks?search=TypeScript"
+
+# Комбинированный запрос
+curl "http://localhost:3000/api/tasks?page=1&limit=10&status=pending&search=изучить"
+
+# Получить задачу по ID
+curl http://localhost:3000/api/tasks/[task-id]
 
 # Создать новую задачу
 curl -X POST http://localhost:3000/api/tasks \

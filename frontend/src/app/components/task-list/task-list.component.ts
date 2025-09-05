@@ -1,22 +1,15 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, debounceTime, distinctUntilChanged } from 'rxjs';
 
 // PrimeNG
-import { TableModule } from 'primeng/table';
-import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
-import { TagModule } from 'primeng/tag';
-import { ToastModule } from 'primeng/toast';
-import { DialogModule } from 'primeng/dialog';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 
-import { Task } from '../../models/task.model';
+import { Task, PaginationMeta, PaginationQuery } from '../../models/task.model';
 import { TaskService } from '../../services/task.service';
 import { TaskFormComponent } from '../task-form/task-form.component';
+import { PrimeNGModule } from '../../shared/primeng.module';
 
 @Component({
   selector: 'app-task-list',
@@ -24,45 +17,104 @@ import { TaskFormComponent } from '../task-form/task-form.component';
   imports: [
     CommonModule,
     FormsModule,
-    TableModule,
-    ButtonModule,
-    CheckboxModule,
-    TagModule,
-    ToastModule,
-    DialogModule,
-    ConfirmDialogModule,
-    ProgressSpinnerModule,
+    PrimeNGModule,
     TaskFormComponent
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './task-list.component.html',
-  styleUrls: ['./task-list.component.scss']
+  styleUrls: ['./task-list.component.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TaskListComponent implements OnInit, OnDestroy {
   tasks: Task[] = [];
   loading = false;
   showTaskForm = false;
 
+  // Пагинация и фильтрация
+  paginationMeta: PaginationMeta | null = null;
+  currentQuery: PaginationQuery = {
+    page: 1,
+    limit: 10,
+    status: 'all',
+    search: ''
+  };
+
+  // Опции для фильтров (оптимизированы для производительности)
+  readonly statusOptions = [
+    { label: 'Все задачи', value: 'all' },
+    { label: 'Выполненные', value: 'completed' },
+    { label: 'В процессе', value: 'pending' }
+  ];
+
+  readonly pageSizeOptions = [
+    { label: '5 задач', value: 5 },
+    { label: '10 задач', value: 10 },
+    { label: '20 задач', value: 20 },
+    { label: '50 задач', value: 50 }
+  ];
+
+  // Subjects для debounce поиска
+  private searchSubject = new Subject<string>();
   private destroy$ = new Subject<void>();
 
   constructor(
     private taskService: TaskService,
     private messageService: MessageService,
-    private confirmationService: ConfirmationService
+    private confirmationService: ConfirmationService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
+    this.setupSubscriptions();
+    this.setupSearchDebounce();
     this.loadTasks();
+  }
 
+  private setupSubscriptions(): void {
     // Подписываемся на изменения состояния загрузки
     this.taskService.loading$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(loading => this.loading = loading);
+      .subscribe(loading => {
+        this.loading = loading;
+        this.cdr.markForCheck();
+      });
 
     // Подписываемся на изменения списка задач
     this.taskService.tasks$
       .pipe(takeUntil(this.destroy$))
-      .subscribe(tasks => this.tasks = tasks);
+      .subscribe(tasks => {
+        this.tasks = tasks;
+        this.cdr.markForCheck();
+      });
+
+    // Подписываемся на изменения пагинации
+    this.taskService.paginationMeta$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(meta => {
+        this.paginationMeta = meta;
+        this.cdr.markForCheck();
+      });
+
+    // Подписываемся на изменения текущего запроса
+    this.taskService.currentQuery$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(query => {
+        this.currentQuery = query;
+        this.cdr.markForCheck();
+      });
+  }
+
+  private setupSearchDebounce(): void {
+    // Настраиваем debounce для поиска
+    this.searchSubject
+      .pipe(
+        debounceTime(500), // Ждем 500мс после последнего ввода
+        distinctUntilChanged(), // Игнорируем если значение не изменилось
+        takeUntil(this.destroy$)
+      )
+      .subscribe(searchTerm => {
+        this.taskService.updateQuery({ search: searchTerm });
+      });
   }
 
   ngOnDestroy(): void {
@@ -76,10 +128,25 @@ export class TaskListComponent implements OnInit, OnDestroy {
   loadTasks(): void {
     this.taskService.getTasks().subscribe({
       next: () => {
-        this.showSuccess('Список задач обновлен');
+        // Убираем сообщение об успехе для первоначальной загрузки
+        // this.showSuccess('Список задач обновлен');
       },
       error: (error) => {
         this.showError('Ошибка загрузки задач', error.message);
+      }
+    });
+  }
+
+  /**
+   * Обновить список задач (с сообщением)
+   */
+  refreshTasks(): void {
+    this.taskService.getTasks().subscribe({
+      next: () => {
+        this.showSuccess('Список задач обновлен');
+      },
+      error: (error) => {
+        this.showError('Ошибка обновления задач', error.message);
       }
     });
   }
@@ -165,6 +232,94 @@ export class TaskListComponent implements OnInit, OnDestroy {
    */
   getStatusText(completed: boolean): string {
     return completed ? 'Выполнена' : 'В процессе';
+  }
+
+  // Методы для пагинации и фильтрации
+
+  /**
+   * Обработчик смены страницы
+   */
+  onPageChange(event: any): void {
+    const page = event.page + 1; // PrimeNG использует 0-based индексы
+    const limit = event.rows;
+    this.taskService.updateQuery({ page, limit });
+  }
+
+  /**
+   * Обработчик изменения фильтра статуса
+   */
+  onStatusFilterChange(status: string): void {
+    this.taskService.updateQuery({ status: status as any });
+  }
+
+  /**
+   * Обработчик изменения размера страницы
+   */
+  onPageSizeChange(limit: number): void {
+    this.taskService.changePageSize(limit);
+  }
+
+  /**
+   * Обработчик ввода поискового запроса
+   */
+  onSearchInput(searchTerm: string): void {
+    this.searchSubject.next(searchTerm);
+  }
+
+  /**
+   * Сбросить все фильтры и поиск
+   */
+  resetFilters(): void {
+    this.currentQuery.search = '';
+    this.taskService.resetFilters();
+    this.showSuccess('Фильтры сброшены');
+  }
+
+  // Кеш для мемоизации
+  private _cachedRecordsInfo: string = '';
+  private _lastPaginationMeta: PaginationMeta | null = null;
+
+  /**
+   * Получить общее количество элементов для пагинатора
+   */
+  getTotalRecords(): number {
+    return this.paginationMeta?.total || 0;
+  }
+
+  /**
+   * Получить количество строк на странице для пагинатора
+   */
+  getRows(): number {
+    return this.paginationMeta?.limit || 10;
+  }
+
+  /**
+   * Получить текущую страницу для пагинатора (0-based)
+   */
+  getCurrentPage(): number {
+    return this.paginationMeta ? this.paginationMeta.page - 1 : 0;
+  }
+
+  /**
+   * Получить информацию о текущем диапазоне записей (с мемоизацией)
+   */
+  getRecordsInfo(): string {
+    // Проверяем, изменились ли метаданные пагинации
+    if (this._lastPaginationMeta === this.paginationMeta && this._cachedRecordsInfo) {
+      return this._cachedRecordsInfo;
+    }
+
+    if (!this.paginationMeta || this.paginationMeta.total === 0) {
+      this._cachedRecordsInfo = 'Нет задач';
+    } else {
+      const { page, limit, total } = this.paginationMeta;
+      const start = (page - 1) * limit + 1;
+      const end = Math.min(page * limit, total);
+      this._cachedRecordsInfo = `${start}-${end} из ${total} задач`;
+    }
+
+    this._lastPaginationMeta = this.paginationMeta;
+    return this._cachedRecordsInfo;
   }
 
   /**

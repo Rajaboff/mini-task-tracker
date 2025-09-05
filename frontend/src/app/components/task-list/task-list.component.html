@@ -6,33 +6,130 @@
       label="Добавить задачу"
       icon="pi pi-plus"
       (onClick)="showCreateTaskForm()"
-      [disabled]="loading">
+      [disabled]="loading"
+    >
     </p-button>
   </div>
 
-  <!-- Спиннер загрузки -->
-  <div *ngIf="loading" class="flex justify-content-center my-4">
-    <p-progressSpinner strokeWidth="3" animationDuration="1s"></p-progressSpinner>
+  <!-- Панель фильтров и поиска -->
+  <div class="filter-panel mb-4 p-3 border-round surface-ground">
+    <div class="grid">
+      <!-- Поиск -->
+      <div class="col-12 md:col-6 lg:col-4">
+        <label for="search" class="block text-sm font-medium mb-2"
+          >Поиск по названию</label
+        >
+        <span class="p-input-icon-left w-full">
+          <i class="pi pi-search"></i>
+          <input
+            id="search"
+            type="text"
+            pInputText
+            placeholder="Введите название задачи..."
+            [ngModel]="currentQuery.search"
+            (input)="onSearchInput($any($event.target).value)"
+            class="w-full"
+            [disabled]="loading"
+          />
+        </span>
+      </div>
+
+      <!-- Фильтр по статусу -->
+      <div class="col-12 md:col-3 lg:col-3">
+        <label for="status-filter" class="block text-sm font-medium mb-2"
+          >Статус</label
+        >
+        <p-dropdown
+          id="status-filter"
+          [options]="statusOptions"
+          [ngModel]="currentQuery.status"
+          (ngModelChange)="onStatusFilterChange($event)"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Выберите статус"
+          class="w-full"
+          [disabled]="loading"
+        >
+        </p-dropdown>
+      </div>
+
+      <!-- Размер страницы -->
+      <div class="col-12 md:col-3 lg:col-3">
+        <label for="page-size" class="block text-sm font-medium mb-2"
+          >Показывать</label
+        >
+        <p-dropdown
+          id="page-size"
+          [options]="pageSizeOptions"
+          [ngModel]="currentQuery.limit"
+          (ngModelChange)="onPageSizeChange($event)"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Размер страницы"
+          class="w-full"
+          [disabled]="loading"
+        >
+        </p-dropdown>
+      </div>
+
+      <!-- Кнопки управления -->
+      <div class="col-12 md:col-12 lg:col-2 flex align-items-end">
+        <div class="flex gap-2 w-full">
+          <p-button
+            icon="pi pi-refresh"
+            severity="secondary"
+            size="small"
+            (onClick)="refreshTasks()"
+            [disabled]="loading"
+            pTooltip="Обновить список"
+            tooltipPosition="top"
+          >
+          </p-button>
+          <p-button
+            icon="pi pi-filter-slash"
+            severity="secondary"
+            size="small"
+            (onClick)="resetFilters()"
+            [disabled]="loading"
+            pTooltip="Сбросить фильтры"
+            tooltipPosition="top"
+          >
+          </p-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Информация о результатах -->
+    <div
+      class="flex justify-content-between align-items-center mt-3 pt-3 border-top-1 surface-border"
+    >
+      <span class="text-sm text-600">{{ getRecordsInfo() }}</span>
+      <div *ngIf="loading" class="flex align-items-center gap-2">
+        <p-progressSpinner
+          [style]="{ width: '20px', height: '20px' }"
+          strokeWidth="3"
+        ></p-progressSpinner>
+        <span class="text-sm text-600">Загрузка...</span>
+      </div>
+    </div>
   </div>
 
   <!-- Таблица задач -->
   <p-table
     [value]="tasks"
     [responsive]="true"
-    [paginator]="true"
-    [rows]="10"
-    [showCurrentPageReport]="true"
-    currentPageReportTemplate="Показано {first} - {last} из {totalRecords} задач"
-    [rowsPerPageOptions]="[10, 25, 50]"
     styleClass="task-table"
     [loading]="loading"
-    loadingIcon="pi pi-spinner">
-
+    loadingIcon="pi pi-spinner"
+    dataKey="id"
+  >
     <!-- Заголовок таблицы -->
     <ng-template pTemplate="caption">
       <div class="flex justify-content-between align-items-center">
-        <span class="text-xl font-semibold">Список задач</span>
-        <span class="text-sm text-500">Всего: {{ tasks.length }}</span>
+        <span class="text-xl font-semibold">📋 Список задач</span>
+        <span class="text-sm text-500" *ngIf="paginationMeta">
+          Страница {{ paginationMeta.page }} из {{ paginationMeta.totalPages }}
+        </span>
       </div>
     </ng-template>
 
@@ -62,7 +159,8 @@
         <td>
           <span
             class="task-title"
-            [ngClass]="{ 'task-completed': task.completed }">
+            [ngClass]="{ 'task-completed': task.completed }"
+          >
             {{ task.title }}
           </span>
         </td>
@@ -72,7 +170,10 @@
           <p-tag
             [value]="getStatusText(task.completed)"
             [severity]="getStatusSeverity(task.completed)"
-            [ngClass]="'status-badge ' + (task.completed ? 'completed' : 'pending')">
+            [ngClass]="
+              'status-badge ' + (task.completed ? 'completed' : 'pending')
+            "
+          >
           </p-tag>
         </td>
 
@@ -82,14 +183,15 @@
             [binary]="true"
             [ngModel]="task.completed"
             (ngModelChange)="toggleTaskStatus(task)"
-            [disabled]="loading">
+            [disabled]="loading"
+          >
           </p-checkbox>
         </td>
 
         <!-- Дата создания -->
         <td>
           <span class="text-sm text-500">
-            {{ task.createdAt | date:'dd.MM.yyyy HH:mm' }}
+            {{ task.createdAt | date : "dd.MM.yyyy HH:mm" }}
           </span>
         </td>
 
@@ -105,7 +207,8 @@
               (onClick)="deleteTask(task)"
               [disabled]="loading"
               pTooltip="Удалить задачу"
-              tooltipPosition="top">
+              tooltipPosition="top"
+            >
             </p-button>
           </div>
         </td>
@@ -119,12 +222,39 @@
           <div class="flex flex-column align-items-center gap-3">
             <i class="pi pi-inbox text-4xl text-400"></i>
             <span class="text-lg">Нет задач</span>
-            <span class="text-500">Создайте свою первую задачу!</span>
+            <span
+              class="text-500"
+              *ngIf="!currentQuery.search && currentQuery.status === 'all'"
+            >
+              Создайте свою первую задачу!
+            </span>
+            <span
+              class="text-500"
+              *ngIf="currentQuery.search || currentQuery.status !== 'all'"
+            >
+              Попробуйте изменить параметры поиска или фильтрации
+            </span>
           </div>
         </td>
       </tr>
     </ng-template>
   </p-table>
+
+  <!-- Пагинатор -->
+  <div class="mt-4" *ngIf="paginationMeta && paginationMeta.total > 0">
+    <p-paginator
+      [first]="getCurrentPage() * getRows()"
+      [rows]="getRows()"
+      [totalRecords]="getTotalRecords()"
+      [showCurrentPageReport]="true"
+      [showFirstLastIcon]="true"
+      [showPageLinks]="true"
+      currentPageReportTemplate="Показано {first}-{last} из {totalRecords} задач"
+      (onPageChange)="onPageChange($event)"
+      [class.disabled-paginator]="loading"
+    >
+    </p-paginator>
+  </div>
 
   <!-- Модальное окно создания задачи -->
   <p-dialog
@@ -135,11 +265,12 @@
     [resizable]="false"
     [closable]="true"
     [style]="{ width: '500px' }"
-    (onHide)="onFormClosed()">
-
+    (onHide)="onFormClosed()"
+  >
     <app-task-form
       (taskCreated)="onTaskCreated($event)"
-      (formClosed)="onFormClosed()">
+      (formClosed)="onFormClosed()"
+    >
     </app-task-form>
   </p-dialog>
 
@@ -147,8 +278,6 @@
   <p-toast position="top-right"></p-toast>
 
   <!-- Диалог подтверждения -->
-  <p-confirmDialog
-    [style]="{ width: '450px' }"
-    [baseZIndex]="10000">
+  <p-confirmDialog [style]="{ width: '450px' }" [baseZIndex]="10000">
   </p-confirmDialog>
 </div>

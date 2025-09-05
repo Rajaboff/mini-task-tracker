@@ -23,3 +23,26 @@ export interface ApiResponse<T = any> {
   error?: string;
   details?: string;
 }
+
+export interface PaginationQuery {
+  page?: number;
+  limit?: number;
+  status?: 'all' | 'completed' | 'pending';
+  search?: string;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
+export interface PaginatedApiResponse<T = any> {
+  success: boolean;
+  data: T[];
+  meta: PaginationMeta;
+  message?: string;
+}
